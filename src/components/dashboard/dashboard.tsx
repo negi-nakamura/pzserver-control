@@ -43,10 +43,15 @@ export function Dashboard({ serverName }: { serverName: string }) {
   return (
     <main className="mx-auto min-h-svh max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <h1 className="break-all text-2xl font-semibold">{serverName}</h1>
-          {status.isPending ? <Skeleton className="h-7 w-20" /> :
-            <Badge className={stateColor + " px-2 py-1"} variant="outline">{state}</Badge>}
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="break-all text-2xl font-semibold">{serverName}</h1>
+            {status.isPending ? <Skeleton className="h-7 w-20" /> :
+              <Badge className={stateColor + " px-2 py-1"} variant="outline">{state}</Badge>}
+          </div>
+          {data?.aci && <p className="mt-2 text-xs text-muted-foreground">
+            Container: {data.aci.state.toLowerCase()} · Agent: {data.agentReachable ? data.state : "unreachable"}
+          </p>}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="outline" className="h-11" disabled={status.isFetching} onClick={() => void status.refetch()}>
@@ -58,12 +63,6 @@ export function Dashboard({ serverName }: { serverName: string }) {
 
       {status.isError && <div role="alert" className="mb-6 border bg-card px-4 py-3 text-sm leading-6">
         {status.error.message}
-      </div>}
-
-      {data?.aci && <div className="mb-6 space-y-1 border bg-card px-4 py-3 text-sm">
-        <p>Container: {data.aci.state.toLowerCase()} · Agent: {data.agentReachable ? data.state : "unreachable"}</p>
-        {data.aci.fqdn && <p className="break-all text-muted-foreground">{data.aci.fqdn}</p>}
-        {data.lastError && <p className="text-muted-foreground">{data.lastError}</p>}
       </div>}
 
       <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
