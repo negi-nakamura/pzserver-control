@@ -37,9 +37,16 @@ function connection() {
 function azureError(error: unknown): never {
   if (error instanceof HttpError) throw error;
   const details = error as { name?: string; code?: string; statusCode?: number };
+  let message = error instanceof Error ? error.message : "Unknown error";
+  for (const secret of [process.env.AZURE_CLIENT_SECRET, process.env.AGENT_TOKEN,
+    process.env.IDLE_CALLBACK_TOKEN, process.env.AUTH_SECRET, process.env.AUTH_PASSWORD]) {
+    if (secret) message = message.replaceAll(secret, "[redacted]");
+  }
+  message = message.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
   // Never log the SDK request, headers, credential values, or response body.
   console.error("Azure operation failed", {
     name: details?.name, code: details?.code, statusCode: details?.statusCode,
+    message: message.split("\n")[0].slice(0, 400),
   });
   if (details?.statusCode === 404) {
     throw new HttpError("ACI group was not found. Check the Azure subscription, resource group, and name.", 404);
