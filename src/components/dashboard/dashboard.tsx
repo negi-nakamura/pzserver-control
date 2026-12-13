@@ -24,6 +24,10 @@ export function Dashboard({ serverName }: { serverName: string }) {
   const state = connected ? data.state : "offline";
   const busy = action.isPending || !!data?.busy || !!data?.shuttingDown;
   const transitional = state === "starting" || state === "stopping";
+  const containerState = data?.aci?.state.toLowerCase() ?? "unknown";
+  const containerColor = containerState === "running" ? "status-running"
+    : containerState === "failed" ? "status-offline"
+    : ["stopped", "succeeded"].includes(containerState) ? "status-stopped" : "status-starting";
   const stateColor = state === "running" ? "status-running" : transitional ? "status-starting" : state === "offline" ? "status-offline" : "status-stopped";
 
   async function signOut() {
@@ -60,10 +64,20 @@ export function Dashboard({ serverName }: { serverName: string }) {
         {status.error.message}
       </div>}
 
-      {data?.aci && <div className="mb-6 space-y-1 border bg-card px-4 py-3 text-sm">
-        <p>Container: {data.aci.state} · Agent: {data.agentReachable ? data.state : "unreachable"}</p>
-        {data.aci.fqdn && <p className="break-all text-muted-foreground">{data.aci.fqdn}</p>}
-        {data.lastError && <p className="text-muted-foreground">{data.lastError}</p>}
+      {data?.aci && <div className="mb-6 border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">Container</span>
+            <Badge variant="outline" className={containerColor}>{containerState}</Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">Agent</span>
+            <Badge variant="outline" className={data.agentReachable ? stateColor : "status-offline"}>
+              {data.agentReachable ? data.state : "unreachable"}
+            </Badge>
+          </div>
+        </div>
+        {data.lastError && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{data.lastError}</p>}
       </div>}
 
       <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -72,6 +86,10 @@ export function Dashboard({ serverName }: { serverName: string }) {
             pending={action.isPending ? action.variables?.action : undefined}
             onAction={(next) => action.mutate({ action: next })} />
           <ProcessStats resources={data?.resources ?? null} stale={status.isError && !!data?.resources} />
+          {data?.aci?.fqdn && <section className="min-w-0 border-t pt-6" aria-labelledby="server-address-title">
+            <h2 id="server-address-title" className="mb-3 text-sm font-semibold">Server address</h2>
+            <p className="break-all font-mono text-xs leading-relaxed text-muted-foreground">{data.aci.fqdn}</p>
+          </section>}
           <CommandPanel disabled={!connected || state !== "running" || busy}
             onCommand={(command) => action.mutate({ action: "command", command })} />
         </div>

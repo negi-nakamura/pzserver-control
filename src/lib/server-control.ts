@@ -33,7 +33,7 @@ export function createServerControl(connection: Connections) {
         return { ...await connection.getAgent(), provider: "azure", aci, agentReachable: true };
       } catch (error) {
         if (!(error instanceof HttpError) || error.status !== 503) throw error;
-        return { ...containerStatus(aci), lastError: "Container is running; the agent is not reachable yet." };
+        return { ...containerStatus(aci), lastError: "Container is running. The agent is not reachable yet." };
       }
     },
 
