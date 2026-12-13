@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["@azure/identity", "@azure/arm-containerinstance"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -1,6 +1,6 @@
 import "server-only";
 import { ContainerInstanceManagementClient } from "@azure/arm-containerinstance";
-import { DefaultAzureCredential } from "@azure/identity";
+import { ClientSecretCredential, DefaultAzureCredential } from "@azure/identity";
 import { HttpError } from "./http";
 
 export type AciStatus = {
@@ -19,7 +19,16 @@ function connection() {
   if (!subscription || !resourceGroup || !name) {
     throw new HttpError("Set AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP, and AZURE_ACI_NAME.", 503);
   }
-  client ??= new ContainerInstanceManagementClient(new DefaultAzureCredential(), subscription, {
+  const tenant = process.env.AZURE_TENANT_ID;
+  const clientId = process.env.AZURE_CLIENT_ID;
+  const secret = process.env.AZURE_CLIENT_SECRET;
+  if (process.env.VERCEL && (!tenant || !clientId || !secret)) {
+    throw new HttpError("Set AZURE_TENANT_ID, AZURE_CLIENT_ID, and AZURE_CLIENT_SECRET in Vercel, then redeploy.", 503);
+  }
+  const credential = tenant && clientId && secret
+    ? new ClientSecretCredential(tenant, clientId, secret)
+    : new DefaultAzureCredential();
+  client ??= new ContainerInstanceManagementClient(credential, subscription, {
     retryOptions: { maxRetries: 0 },
   });
   return { groups: client.containerGroups, resourceGroup, name };
@@ -27,10 +36,24 @@ function connection() {
 
 function azureError(error: unknown): never {
   if (error instanceof HttpError) throw error;
-  if (error && typeof error === "object" && "statusCode" in error && error.statusCode === 404) {
+  const details = error as { name?: string; code?: string; statusCode?: number };
+  // Never log the SDK request, headers, credential values, or response body.
+  console.error("Azure operation failed", {
+    name: details?.name, code: details?.code, statusCode: details?.statusCode,
+  });
+  if (details?.statusCode === 404) {
     throw new HttpError("ACI group was not found. Check the Azure subscription, resource group, and name.", 404);
   }
-  throw new HttpError("Azure request failed. Check credentials, permissions, and container events.", 502);
+  if (details?.statusCode === 403) {
+    throw new HttpError("Website identity cannot access ACI. Check its role assignment on this container group.", 502);
+  }
+  if (details?.statusCode === 401 || details?.name === "AuthenticationError") {
+    throw new HttpError("Azure authentication failed. Check the Vercel client ID, tenant ID, and client secret, then redeploy.", 502);
+  }
+  if (details?.name === "AbortError" || details?.name === "TimeoutError") {
+    throw new HttpError("Azure request timed out. Refresh to try again.", 504);
+  }
+  throw new HttpError("Azure request failed. Check the Vercel function logs for the error code.", 502);
 }
 
 export async function getAciStatus(): Promise<AciStatus> {
