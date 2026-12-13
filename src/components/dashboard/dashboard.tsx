@@ -24,10 +24,6 @@ export function Dashboard({ serverName }: { serverName: string }) {
   const state = connected ? data.state : "offline";
   const busy = action.isPending || !!data?.busy || !!data?.shuttingDown;
   const transitional = state === "starting" || state === "stopping";
-  const containerState = data?.aci?.state.toLowerCase() ?? "unknown";
-  const containerColor = containerState === "running" ? "status-running"
-    : containerState === "failed" ? "status-offline"
-    : ["stopped", "succeeded"].includes(containerState) ? "status-stopped" : "status-starting";
   const stateColor = state === "running" ? "status-running" : transitional ? "status-starting" : state === "offline" ? "status-offline" : "status-stopped";
 
   async function signOut() {
@@ -50,7 +46,7 @@ export function Dashboard({ serverName }: { serverName: string }) {
         <div className="flex min-w-0 flex-col items-start gap-2 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center min-[420px]:gap-3">
           <h1 className="break-all text-2xl font-semibold">{serverName}</h1>
           {status.isPending ? <Skeleton className="h-7 w-20" /> :
-            <Badge className={stateColor + " px-2 py-1 capitalize"} variant="outline">{state}</Badge>}
+            <Badge className={stateColor + " px-2 py-1"} variant="outline">{state}</Badge>}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="outline" className="h-11" disabled={status.isFetching} onClick={() => void status.refetch()}>
@@ -64,20 +60,10 @@ export function Dashboard({ serverName }: { serverName: string }) {
         {status.error.message}
       </div>}
 
-      {data?.aci && <div className="mb-6 border bg-card px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Container</span>
-            <Badge variant="outline" className={containerColor}>{containerState}</Badge>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Agent</span>
-            <Badge variant="outline" className={data.agentReachable ? stateColor : "status-offline"}>
-              {data.agentReachable ? data.state : "unreachable"}
-            </Badge>
-          </div>
-        </div>
-        {data.lastError && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{data.lastError}</p>}
+      {data?.aci && <div className="mb-6 space-y-1 border bg-card px-4 py-3 text-sm">
+        <p>Container: {data.aci.state.toLowerCase()} · Agent: {data.agentReachable ? data.state : "unreachable"}</p>
+        {data.aci.fqdn && <p className="break-all text-muted-foreground">{data.aci.fqdn}</p>}
+        {data.lastError && <p className="text-muted-foreground">{data.lastError}</p>}
       </div>}
 
       <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -86,10 +72,6 @@ export function Dashboard({ serverName }: { serverName: string }) {
             pending={action.isPending ? action.variables?.action : undefined}
             onAction={(next) => action.mutate({ action: next })} />
           <ProcessStats resources={data?.resources ?? null} stale={status.isError && !!data?.resources} />
-          {data?.aci?.fqdn && <section className="min-w-0 border-t pt-6" aria-labelledby="server-address-title">
-            <h2 id="server-address-title" className="mb-3 text-sm font-semibold">Server address</h2>
-            <p className="break-all font-mono text-xs leading-relaxed text-muted-foreground">{data.aci.fqdn}</p>
-          </section>}
           <CommandPanel disabled={!connected || state !== "running" || busy}
             onCommand={(command) => action.mutate({ action: "command", command })} />
         </div>
