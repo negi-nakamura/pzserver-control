@@ -6,5 +6,5 @@ import { Toaster } from "@/components/ui/sonner";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(() => new QueryClient());
-  return <QueryClientProvider client={client}>{children}<Toaster /></QueryClientProvider>;
+  return <QueryClientProvider client={client}>{children}<Toaster position="top-left" /></QueryClientProvider>;
 }

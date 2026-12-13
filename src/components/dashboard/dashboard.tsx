@@ -43,7 +43,7 @@ export function Dashboard({ serverName }: { serverName: string }) {
   return (
     <main className="mx-auto min-h-svh max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
-        <div className="flex min-w-0 flex-col items-start gap-2 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center min-[420px]:gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <h1 className="break-all text-2xl font-semibold">{serverName}</h1>
           {status.isPending ? <Skeleton className="h-7 w-20" /> :
             <Badge className={stateColor + " px-2 py-1"} variant="outline">{state}</Badge>}
